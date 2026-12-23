@@ -143,7 +143,7 @@ export function Sidebar({
           </p>
           <p className="truncate text-[10px] text-[#726c90]">
             {stats && stats.societyCount > 0
-              ? `${stats.apartmentCount} flats · ${stats.villaCount} houses · ${stats.plotCount} plots`
+              ? `${(stats.apartmentCount / 1000).toFixed(1)}k flats · ${(stats.villaCount / 1000).toFixed(1)}k villas · ${(stats.plotCount / 1000).toFixed(1)}k plots`
               : "Import 99Acres / CSV / JSON"}
           </p>
         </div>

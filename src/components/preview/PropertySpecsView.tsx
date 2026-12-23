@@ -75,8 +75,14 @@ export function PropertySpecsView({ property }: { property: PropertyRecord | nul
               {property.title}
             </h3>
             <p className="mt-1 flex items-center gap-1 text-[11.5px] text-[#635e80]">
-              <MapPin className="h-3.5 w-3.5 text-[#7c6ae6]" />
-              {[property.projectName, property.locality, property.sector].filter(Boolean).join(" · ")}
+              <MapPin className="h-3.5 w-3.5 shrink-0 text-[#7c6ae6]" />
+              {Array.from(
+                new Map(
+                  [property.projectName, property.locality, property.sector]
+                    .filter((s): s is string => Boolean(s && s.trim()))
+                    .map((s) => [s.toLowerCase().trim(), s.trim()])
+                ).values()
+              ).join(" · ")}
             </p>
           </div>
           <p className="shrink-0 text-[15px] font-extrabold text-[#1b1734]">
@@ -182,14 +188,17 @@ export function PropertySpecsView({ property }: { property: PropertyRecord | nul
         <div className="rounded-2xl border border-white/90 bg-white/75 p-3">
           <p className="text-[10.5px] font-semibold uppercase tracking-wide text-[#807a9c]">Amenities</p>
           <div className="mt-2 flex flex-wrap gap-1.5">
-            {property.amenities.map((amenity) => (
-              <span
-                key={amenity}
-                className="rounded-full border border-[#ebe6fb] bg-white px-2.5 py-0.5 text-[10.5px] font-medium text-[#4a436e]"
-              >
-                {amenity}
-              </span>
-            ))}
+            {property.amenities
+              .flatMap((a) => a.split(",").map((part) => part.trim()))
+              .filter(Boolean)
+              .map((amenity, idx) => (
+                <span
+                  key={`${amenity}-${idx}`}
+                  className="rounded-full border border-[#ebe6fb] bg-white px-2.5 py-0.5 text-[10.5px] font-medium text-[#4a436e]"
+                >
+                  {amenity}
+                </span>
+              ))}
           </div>
         </div>
       )}

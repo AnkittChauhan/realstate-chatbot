@@ -144,7 +144,7 @@ export function ComposerBar({
           }
         }}
         placeholder="What are you looking for?"
-        className="max-h-28 w-full resize-none bg-transparent text-[14px] text-[#1b1734] placeholder-[#827da0] outline-none"
+        className="max-h-28 w-full resize-none overflow-hidden bg-transparent text-[14px] leading-5 text-[#1b1734] placeholder-[#827da0] outline-none"
       />
 
       <input

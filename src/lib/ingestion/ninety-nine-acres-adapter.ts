@@ -196,16 +196,29 @@ export function mapNinetyNineAcresListingRow(
   const locality = normalizeLocality(rawLocParts[rawLocParts.length - 1] ?? rawLocParts[0] ?? "Gurgaon");
   const sector = extractSector(address, title ?? "");
 
-  const bhk = kind === "plot" ? null : parseBhk(row.bedRoom, title ?? "");
-  const bathrooms = kind === "plot" ? null : parseIntegerField(row.bathroom);
-  const balconies = kind === "plot" ? null : parseIntegerField(row.balcony);
+  const rawBhk = kind === "plot" ? null : parseBhk(row.bedRoom, title ?? "");
+  const bhk = rawBhk !== null && rawBhk >= 0 && rawBhk <= 25 ? rawBhk : null;
+  const rawBath = kind === "plot" ? null : parseIntegerField(row.bathroom);
+  const bathrooms = rawBath !== null && rawBath >= 0 && rawBath <= 25 ? rawBath : null;
+  const rawBalc = kind === "plot" ? null : parseIntegerField(row.balcony);
+  const balconies = rawBalc !== null && rawBalc >= 0 && rawBalc <= 25 ? rawBalc : null;
 
-  const floorParsed =
+  const rawFloorParsed =
     kind === "flat"
       ? parseFloorPair(cleanString(row.floorNum) ?? "")
       : kind === "house"
         ? { floorNumber: 0, totalFloors: parseIntegerField(row.noOfFloor) }
         : { floorNumber: null, totalFloors: null };
+  const floorParsed = {
+    floorNumber:
+      rawFloorParsed.floorNumber !== null && rawFloorParsed.floorNumber >= -2 && rawFloorParsed.floorNumber <= 150
+        ? rawFloorParsed.floorNumber
+        : null,
+    totalFloors:
+      rawFloorParsed.totalFloors !== null && rawFloorParsed.totalFloors >= 1 && rawFloorParsed.totalFloors <= 150
+        ? rawFloorParsed.totalFloors
+        : null,
+  };
 
   const furnish = kind === "plot" ? { items: [], furnishing: "unknown" as const } : parseFurnishDetails(row.furnishDetails);
   const features = parsePythonStringList(row.features);
@@ -276,8 +289,16 @@ export function mapNinetyNineAcresListingRow(
     nearbyLocations,
     furnishItems: furnish.items.slice(0, 25),
     ratingSummary,
-    openSides: kind === "plot" ? parseIntegerField(row.noOfOpenSides) : null,
-    floorsAllowed: kind === "plot" ? parseIntegerField(row.floorNumAllowed) : null,
+    openSides: (() => {
+      if (kind !== "plot") return null;
+      const v = parseIntegerField(row.noOfOpenSides);
+      return v !== null && v >= 0 && v <= 4 ? v : null;
+    })(),
+    floorsAllowed: (() => {
+      if (kind !== "plot") return null;
+      const v = parseIntegerField(row.floorNumAllowed);
+      return v !== null && v >= 0 && v <= 50 ? v : null;
+    })(),
     dataQualityFlags: flags,
   });
 

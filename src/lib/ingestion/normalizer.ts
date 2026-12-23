@@ -111,10 +111,16 @@ export function parseFloorPair(raw: unknown): { floorNumber: number | null; tota
   if (typeof raw !== "string") {
     return { floorNumber: parseIntegerField(raw), totalFloors: null };
   }
-  const cleaned = raw.toLowerCase().trim();
-  const outOfMatch = cleaned.match(/(ground|basement|\d+)\s*(?:out\s*of|of|\/)\s*(\d+)/);
+  const cleaned = raw.replace(/\u00a0/g, " ").toLowerCase().trim();
+  const outOfMatch = cleaned.match(/(ground|basement|lower\s*ground|\d+)(?:st|nd|rd|th)?\s*(?:out\s*of|of|\/)\s*(\d+)/);
   if (outOfMatch) {
-    const f = outOfMatch[1] === "ground" ? 0 : outOfMatch[1] === "basement" ? -1 : Number.parseInt(outOfMatch[1], 10);
+    const token = outOfMatch[1].replace(/\s+/g, " ");
+    const f =
+      token === "ground"
+        ? 0
+        : token === "basement" || token === "lower ground"
+          ? -1
+          : Number.parseInt(token, 10);
     const t = Number.parseInt(outOfMatch[2], 10);
     return {
       floorNumber: Number.isFinite(f) ? f : null,

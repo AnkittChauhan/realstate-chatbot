@@ -47,24 +47,23 @@ export function InlinePropertyCard({
           : "border-white/90 bg-white/80 hover:border-[#cfc4ff] hover:bg-white"
       )}
     >
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <div className="flex items-center gap-1.5">
-            <span className="inline-flex items-center rounded-full bg-[#f0ecff] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#5d4cb7]">
-              {property.listingType === "rent" ? "Rent" : "Sale"}
-            </span>
-            <span className="inline-flex items-center rounded-full bg-slate-100/90 px-2 py-0.5 text-[10px] font-medium text-slate-600">
-              {getDataSourceLabel(property.dataSource)}
-            </span>
-          </div>
-          <h4 className="mt-1 truncate text-[12.5px] font-semibold text-[#1b1734]">
-            {property.title}
-          </h4>
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-1">
+          <span className="shrink-0 whitespace-nowrap rounded-full bg-[#f0ecff] px-2 py-0.5 text-[9.5px] font-semibold uppercase tracking-wide text-[#5d4cb7]">
+            {property.listingType === "rent" ? "Rent" : "Sale"}
+          </span>
+          <span className="shrink-0 whitespace-nowrap rounded-full bg-slate-100/90 px-2 py-0.5 text-[9.5px] font-medium text-slate-600">
+            {getDataSourceLabel(property.dataSource)}
+          </span>
         </div>
-        <span className="shrink-0 text-[13px] font-bold text-[#1b1734]">
-          {property.priceDisplay}
+        <span className="shrink-0 whitespace-nowrap text-[12px] font-bold text-[#1b1734]">
+          {property.priceDisplay === "Price on Request" ? "On Request" : property.priceDisplay}
         </span>
       </div>
+
+      <h4 className="line-clamp-2 text-[12.5px] font-semibold leading-snug text-[#1b1734]">
+        {property.title}
+      </h4>
 
       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-[#5e5a78]">
         <span className="inline-flex items-center gap-1">
@@ -73,7 +72,11 @@ export function InlinePropertyCard({
         </span>
         <span className="inline-flex items-center gap-1">
           <Building2 className="h-3 w-3 text-[#7c6ae6]" />
-          {property.bhk ? `${property.bhk} BHK` : property.propertyType}
+          {property.propertyType === "plot"
+            ? "Plot"
+            : property.bhk
+              ? `${property.bhk} BHK`
+              : property.propertyType.replace("_", " ")}
         </span>
         <span>{formatAreaSqft(property.carpetAreaSqft ?? property.superAreaSqft)}</span>
       </div>

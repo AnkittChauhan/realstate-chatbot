@@ -134,9 +134,12 @@ export async function hybridPropertySearch(
     const { boost, reasons } = applyBoost
       ? computeProfileBoost(property, profile)
       : { boost: 0, reasons: [] };
+    const completenessBonus =
+      (property.priceInr ? 0.004 : 0) +
+      (property.carpetAreaSqft || property.superAreaSqft ? 0.003 : 0);
     return {
       property,
-      score: base + boost,
+      score: base + boost + completenessBonus,
       matchReasons: reasons,
     };
   });

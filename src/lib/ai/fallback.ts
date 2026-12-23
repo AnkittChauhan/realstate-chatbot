@@ -112,20 +112,25 @@ export async function runFallbackAssistant(
 
   if (/\bsociety|facilit|amenit|distance|near\s+[a-z]|smartworld|m3m\s+crown|camellias/.test(lower)) {
     const cleanedQuery = message
-      .replace(/tell me about|what is near|facilities at|amenities in|distance from|society info/gi, "")
+      .replace(
+        /\b(tell me about|what is near|what are the|facilities at|facilities in|amenities at|amenities in|distance from|society info|facilities|amenities|nearby|distances|details|info|please|for|the|at|in|of)\b/gi,
+        " "
+      )
+      .replace(/[?.!,]+/g, " ")
+      .replace(/\s+/g, " ")
       .trim();
     const societies = db.findSocieties(cleanedQuery || message, 3);
     if (societies.length > 0) {
       toolTrace.push({ name: "get_society_insights", args: { query: cleanedQuery }, resultCount: societies.length });
       const blocks = societies.map((s) => {
         const adv = Object.entries(s.locationAdvantages)
-          .slice(0, 4)
+          .slice(0, 5)
           .map(([k, v]) => `${k} (${v})`)
           .join(", ");
         return [
           `**${s.name}** — ${s.subName || s.locality} *(99Acres 2023 snapshot)*`,
           adv ? `- Nearby distances: ${adv}` : "",
-          s.topFacilities.length ? `- Top facilities: ${s.topFacilities.slice(0, 8).join(", ")}` : "",
+          s.topFacilities.length ? `- Top facilities: ${s.topFacilities.slice(0, 10).join(", ")}` : "",
         ]
           .filter(Boolean)
           .join("\n");
@@ -192,6 +197,7 @@ export async function runFallbackAssistant(
   }
 
   const filters = extractFiltersFromNaturalQuery(message, profile);
+  filters.excludeOutliers = true;
   const hits = await hybridPropertySearch(db, filters, { profile, useProfileBoost: true });
   toolTrace.push({ name: "search_properties", args: filters as Record<string, unknown>, resultCount: hits.length });
 
@@ -211,12 +217,26 @@ export async function runFallbackAssistant(
 
   const summaryLines = hits.map((h, idx) => {
     const p = h.property;
-    const area = p.carpetAreaSqft ? `${p.carpetAreaSqft.toLocaleString("en-IN")} sq ft` : "Area N/A";
+    const rawArea = p.carpetAreaSqft ?? p.superAreaSqft;
+    const area = rawArea ? `${Math.round(rawArea).toLocaleString("en-IN")} sq ft` : "Area N/A";
+    const configLabel =
+      p.propertyType === "plot"
+        ? "Plot"
+        : p.bhk
+          ? `${p.bhk} BHK`
+          : p.propertyType.replace("_", " ");
     const why = h.matchReasons.length ? ` · _${h.matchReasons.slice(0, 2).join(", ")}_` : "";
-    return `${idx + 1}. **${p.title}** — **${p.priceDisplay}** (${p.bhk ?? "?"} BHK, ${area}, ${p.locality})${why}`;
+    return `${idx + 1}. **${p.title}** — **${p.priceDisplay}** (${configLabel}, ${area}, ${p.locality})${why}`;
   });
 
-  const budgetNote = profile.maxBudgetInr ? ` and budget up to ${formatInrPrice(profile.maxBudgetInr, profile.goal === "rent" ? "rent" : "sale")}` : "";
+  const effectiveBudget = filters.maxPriceInr ?? profile.maxBudgetInr;
+  const budgetNote = effectiveBudget
+    ? ` and budget up to ${formatInrPrice(effectiveBudget, filters.listingType ?? (profile.goal === "rent" ? "rent" : "sale"))}`
+    : "";
+  const rentCaveat =
+    filters.listingType === "rent" && db.getDatasetStats().rentCount === 0
+      ? `\n\n*Note: Your ingested 99Acres 2023 dataset is sale-only (0 rent listings). Import a rent CSV or click **+ Sample Rent/Seed** in Data & Import to test rentals.*`
+      : "";
   return {
     groundingMode: "fallback",
     properties: hits.map((h) => h.property),
@@ -226,7 +246,7 @@ export async function runFallbackAssistant(
       ``,
       ...summaryLines,
       ``,
-      `Click any property card below to inspect its **3D Model Preview**, specs, or compare options. Add \`GEMINI_API_KEY\` to \`.env.local\` for full conversational analysis and general Q&A.`,
+      `Click any property card below to inspect its **3D Model Preview**, specs, or compare options. *(Prices reflect the 2023 snapshot where labeled.)*${rentCaveat}`,
     ].join("\n"),
   };
 }

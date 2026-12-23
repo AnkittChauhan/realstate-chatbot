@@ -425,10 +425,10 @@ export function AppShell() {
                     setModalTab("ai");
                     setModalOpen(true);
                   }}
-                  className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50/90 px-2.5 py-0.5 text-[10.5px] font-semibold text-amber-800 hover:bg-amber-100"
+                  className="mt-2 inline-flex whitespace-nowrap items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50/90 px-2.5 py-0.5 text-[10.5px] font-semibold text-amber-800 hover:bg-amber-100"
                 >
-                  <Sparkles className="h-3 w-3" />
-                  Dataset Search Mode · Add GEMINI_API_KEY in .env.local for full AI chat
+                  <Sparkles className="h-3 w-3 shrink-0" />
+                  Dataset Search Mode · Add GEMINI_API_KEY in .env.local
                 </button>
               )}
             </div>
