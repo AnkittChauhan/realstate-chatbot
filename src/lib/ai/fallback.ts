@@ -251,7 +251,7 @@ export async function runFallbackAssistant(
   const filters = extractFiltersFromNaturalQuery(message, profile);
   filters.excludeOutliers = true;
 
-  // Prevent arbitrary chit-chat (no filters + short/unmatched text) from dumping the same default 6 listings
+  // Prevent arbitrary chit-chat (no property filters or domain keywords) from dumping default listings
   const hasExplicitFilter = Boolean(
     filters.minBhk ||
       filters.maxBhk ||
@@ -261,24 +261,21 @@ export async function runFallbackAssistant(
       filters.propertyTypes?.length ||
       filters.possessionStatus ||
       filters.furnishing ||
-      /\brent|rental|lease|buy|sale|flat|apartment|villa|house|plot|land|bhk|sector|dlf|gurgaon|gurugram|show|find|list|recommend\b/.test(
+      /\b(rent|rental|lease|buy|sale|flat|apartment|villa|house|bungalow|plot|land|bhk|bedroom|sector|dlf|gurgaon|gurugram|sohna|dwarka|golf|clubhouse|metro|pool|gym|parking|gated|ready|furnished|show|find|list|recommend|property|properties|home|homes|builder|society|sqft|sq\s*ft)\b/.test(
         lower
       )
   );
   if (!hasExplicitFilter) {
-    const ftsOnly = db.searchFts(message, 5);
-    if (ftsOnly.length === 0 || normalizedWords.length <= 3) {
-      return {
-        groundingMode: "fallback",
-        properties: [],
-        toolTrace,
-        text: [
-          `I'm currently in **Dataset Search Mode** (because \`GEMINI_API_KEY\` isn't set in \`.env.local\`), so I only match structured property searches, society info, locality stats, or EMI calculations.`,
-          ``,
-          `Try something like *"3 BHK ready apartments under ₹3 Cr"* or *"Tell me about Smartworld One DXP facilities"*, or add \`GEMINI_API_KEY\` in \`.env.local\` for open-ended conversation.`,
-        ].join("\n"),
-      };
-    }
+    return {
+      groundingMode: "fallback",
+      properties: [],
+      toolTrace,
+      text: [
+        `I'm currently in **Dataset Search Mode** (because \`GEMINI_API_KEY\` isn't set in \`.env.local\`), so I only match structured property searches, society info, locality stats, or EMI calculations.`,
+        ``,
+        `Try something like *"3 BHK ready apartments under ₹3 Cr"* or *"Tell me about Smartworld One DXP facilities"*, or add \`GEMINI_API_KEY\` in \`.env.local\` for open-ended conversation.`,
+      ].join("\n"),
+    };
   }
 
   const hits = await hybridPropertySearch(db, filters, { profile, useProfileBoost: true });
