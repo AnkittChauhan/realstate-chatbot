@@ -114,6 +114,19 @@ describe("retrieval, math tools, and sqlite db", () => {
     expect(fbSoc.text).toContain("Smartworld One DXP");
     expect(fbSoc.text).toContain("800 Meter");
     expect(fbSoc.text).toContain("Swimming Pool");
+
+    const hiReply = await runFallbackAssistant(db, "Hi", BuyerProfileSchema.parse({}));
+    expect(hiReply.properties).toHaveLength(0);
+    expect(hiReply.toolTrace).toHaveLength(0);
+    expect(hiReply.text).toContain("Dataset Search Mode");
+
+    const randomChat = await runFallbackAssistant(
+      db,
+      "how is the weather today",
+      BuyerProfileSchema.parse({})
+    );
+    expect(randomChat.properties).toHaveLength(0);
+    expect(randomChat.text).toContain("GEMINI_API_KEY");
     db.close();
   });
 });

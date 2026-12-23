@@ -107,8 +107,60 @@ export async function runFallbackAssistant(
   message: string,
   profile: BuyerProfile
 ): Promise<FallbackResult> {
-  const lower = message.toLowerCase();
+  const lower = message.toLowerCase().trim();
+  const normalizedWords = lower.replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
   const toolTrace: ToolTraceItem[] = [];
+
+  // Conversational intents (no property dump!)
+  if (/^(hi+|hey+|hello+|yo|namaste|sup|good\s+(morning|afternoon|evening))(\s+(there|aura|ai|bot))?$/.test(normalizedWords)) {
+    const stats = db.getDatasetStats();
+    const budgetHint = profile.maxBudgetInr
+      ? ` up to **${formatInrPrice(profile.maxBudgetInr, profile.goal === "rent" ? "rent" : "sale")}**`
+      : "";
+    return {
+      groundingMode: "fallback",
+      properties: [],
+      toolTrace,
+      text: [
+        `Hi **${profile.displayName}**! I'm running in **Dataset Search Mode** right now (no \`GEMINI_API_KEY\` found in \`.env.local\`).`,
+        ``,
+        `Your local database has **${stats.totalProperties.toLocaleString("en-IN")} Gurgaon listings** (${stats.apartmentCount} flats, ${stats.villaCount} villas, ${stats.plotCount} plots) and **${stats.societyCount} society profiles**.`,
+        ``,
+        `Try asking:`,
+        `- *"3 BHK ready apartments${budgetHint}"*`,
+        `- *"Residential plots in Gurgaon under ₹4 Cr"*`,
+        `- *"Tell me about Smartworld One DXP facilities"*`,
+        `- *"Calculate EMI for a ₹2.5 Cr property"*`,
+        ``,
+        `To chat freely about anything (general Q&A, greetings, stamp duty, market advice), add \`GEMINI_API_KEY\` to \`.env.local\` and restart the server.`,
+      ].join("\n"),
+    };
+  }
+
+  if (/^(thanks|thank you|thx|ok|okay|cool|nice|great|got it|bye|goodbye)$/.test(normalizedWords)) {
+    return {
+      groundingMode: "fallback",
+      properties: [],
+      toolTrace,
+      text: `You're welcome! Ask whenever you want to filter Gurgaon flats, villas, plots, society facilities, or calculate an EMI.`,
+    };
+  }
+
+  if (/^(help|what can you do|how does this work|who are you|menu)$/.test(normalizedWords)) {
+    return {
+      groundingMode: "fallback",
+      properties: [],
+      toolTrace,
+      text: [
+        `In **Dataset Search Mode** (before adding \`GEMINI_API_KEY\` to \`.env.local\`), I can run deterministic lookups on your local data:`,
+        `- **Property search:** budget, BHK, locality/sector, possession, furnishing, flat/villa/plot`,
+        `- **Society insights:** nearby distances & top facilities (247 projects from apartments.csv)`,
+        `- **Stats & EMI:** median ₹/sq.ft. by locality and monthly loan EMI estimates`,
+        ``,
+        `Add \`GEMINI_API_KEY\` in \`.env.local\` to switch to full conversational AI via \`gemini-helium\`.`,
+      ].join("\n"),
+    };
+  }
 
   if (/\bsociety|facilit|amenit|distance|near\s+[a-z]|smartworld|m3m\s+crown|camellias/.test(lower)) {
     const cleanedQuery = message
@@ -198,6 +250,37 @@ export async function runFallbackAssistant(
 
   const filters = extractFiltersFromNaturalQuery(message, profile);
   filters.excludeOutliers = true;
+
+  // Prevent arbitrary chit-chat (no filters + short/unmatched text) from dumping the same default 6 listings
+  const hasExplicitFilter = Boolean(
+    filters.minBhk ||
+      filters.maxBhk ||
+      filters.minPriceInr ||
+      filters.maxPriceInr ||
+      filters.localities?.length ||
+      filters.propertyTypes?.length ||
+      filters.possessionStatus ||
+      filters.furnishing ||
+      /\brent|rental|lease|buy|sale|flat|apartment|villa|house|plot|land|bhk|sector|dlf|gurgaon|gurugram|show|find|list|recommend\b/.test(
+        lower
+      )
+  );
+  if (!hasExplicitFilter) {
+    const ftsOnly = db.searchFts(message, 5);
+    if (ftsOnly.length === 0 || normalizedWords.length <= 3) {
+      return {
+        groundingMode: "fallback",
+        properties: [],
+        toolTrace,
+        text: [
+          `I'm currently in **Dataset Search Mode** (because \`GEMINI_API_KEY\` isn't set in \`.env.local\`), so I only match structured property searches, society info, locality stats, or EMI calculations.`,
+          ``,
+          `Try something like *"3 BHK ready apartments under ₹3 Cr"* or *"Tell me about Smartworld One DXP facilities"*, or add \`GEMINI_API_KEY\` in \`.env.local\` for open-ended conversation.`,
+        ].join("\n"),
+      };
+    }
+  }
+
   const hits = await hybridPropertySearch(db, filters, { profile, useProfileBoost: true });
   toolTrace.push({ name: "search_properties", args: filters as Record<string, unknown>, resultCount: hits.length });
 
