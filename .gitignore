@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Next.js build outputs
+.next/
+out/
+dist/
+build/
+
+# Environment variables (NEVER commit secrets)
+.env
+.env.local
+.env*.local
+
+# Local SQLite database & runtime files
+data/*.db
+data/*.db-shm
+data/*.db-wal
+*.sqlite
+*.sqlite3
+
+# Local-only 99Acres 2023 educational dataset (do NOT redistribute per data/LICENSE.txt)
+data/*.csv
+data/gurugaon_thumb.jpg
+data/LICENSE.txt
+data/README.md
+
+# Logs & OS files
+*.log
+npm-debug.log*
+pnpm-debug.log*
+.DS_Store
+.turbo/
+coverage/
+tsconfig.tsbuildinfo
